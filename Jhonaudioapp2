@@ -1,0 +1,102 @@
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+
+void main() {
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final primaryBlue = Color(0xFF0A66C2);
+    return MaterialApp(
+      title: 'JHONBA',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: primaryBlue, brightness: Brightness.dark),
+        primaryColor: primaryBlue,
+        appBarTheme: AppBarTheme(backgroundColor: primaryBlue),
+      ),
+      home: const HomePage(),
+    );
+  }
+}
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  // API base - change when backend URL is ready. For emulator use 10.0.2.2
+  String apiBase = "http://10.0.2.2:3000";
+  Map? playerResult;
+
+  Future<void> fetchExamplePlayer() async {
+    try {
+      final res = await http.get(Uri.parse("\$apiBase/player/LeBron%20James"));
+      if (res.statusCode == 200) setState(() { playerResult = json.decode(res.body); });
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    fetchExamplePlayer();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(children: [
+          const SizedBox(width:10),
+          const Text("JHONBA")
+        ]),
+        centerTitle: true,
+        toolbarHeight: 70,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(18.0),
+        child: Column(
+          children: [
+            const Text("JHONBA - Estadísticas NBA", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height:16),
+            const Text("App simple y práctica. Conecta backend para ver proyecciones.", textAlign: TextAlign.center),
+            const SizedBox(height:24),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.cloud_download),
+              label: const Text("Actualizar (intenta conectar al backend)"),
+              onPressed: fetchExamplePlayer,
+            ),
+            const SizedBox(height:20),
+            if (playerResult != null) ...[
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12.0),
+                  child: Column(
+                    children: [
+                      Text("\${playerResult!['raw']['name'] ?? 'Jugador'}", style: const TextStyle(fontSize:18, fontWeight: FontWeight.bold)),
+                      const SizedBox(height:8),
+                      Text("PPG: \${playerResult!['raw']['ppg'] ?? 'N/A'}"),
+                      Text("Proyección PTS: \${playerResult!['estimate']['points_est'] ?? 'N/A'}"),
+                    ],
+                  ),
+                ),
+              )
+            ] else ...[
+              const SizedBox(height:20),
+              const Text("Sin datos. Conecta el backend y actualiza.", style: TextStyle(color: Colors.white54))
+            ]
+          ],
+        ),
+      ),
+    );
+  }
+}
